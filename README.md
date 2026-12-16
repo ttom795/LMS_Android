@@ -1,5 +1,7 @@
 # LEGO Marvel Super Heroes (PC) for Android
 
+[![Release Notes](https://img.shields.io/badge/Release_Notes-View-blue)](RELEASES.md)
+
 An unofficial "native" Android port of the PC version of *LEGO Marvel Super Heroes*. It should run on any arm64 phone with Vulkan 1.1 and is tested on a Snapdragon device with an Adreno 610 GPU (Retroid Pocket Duo Lite, if anyone is curious).
 
 This repository contains no game code or data. You need your own copy of the PC game, which is used as a basis for the recompilation. Personally, I used the Steam version.
