@@ -28,7 +28,7 @@ The APK is debug-signed. It contains no game data: use your own copy of the PC g
 
 ## Version 0.3.4
 
-Tag: `0.3.4` · Downloads: 23753
+Tag: `0.3.4` · Downloads: 23755
 
 # LEGO Marvel Super Heroes for Android 0.3.4
 
@@ -47,7 +47,7 @@ The APK is debug-signed. It contains no game data: use your own copy of the PC g
 
 ## Version 0.4.6
 
-Tag: `0.4.6` · Downloads: 20620
+Tag: `0.4.6` · Downloads: 20621
 
 # LEGO Marvel Super Heroes for Android 0.4.6
 
