@@ -28,7 +28,19 @@ Previous versions have been hidden due to the icon the .apk used. Older builds w
 <a href="RELEASES.md"><img src="https://img.shields.io/badge/Release_Notes-View-blue"></a>
 
 <!-- DOWNLOAD_STATS_START -->
+<picture><img src="https://img.shields.io/badge/Archived%20Downloads-46%2C735-blue" alt="Archived Downloads"></picture>
 
+### Archived Releases
+
+| Release | Downloads |
+|---|---:|
+| Version 0.4.6 | 20,621 |
+| Version 0.3.4 | 23,755 |
+| 0.3.3 | 652 |
+| Version 0.3.1 | 1,103 |
+| Version 0.2.7 | 604 |
+
+**Archived downloads: 46,735**
 <!-- DOWNLOAD_STATS_END -->
 
 </td>
