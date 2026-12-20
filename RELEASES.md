@@ -1,5 +1,50 @@
 # Previous releases
 
+## Version 0.4.7
+
+Tag: `0.4.7` · Downloads: 7754
+
+# LEGO Marvel Super Heroes for Android 0.4.7
+
+APK: `LegoMarvel-0.4.7.apk` (arm64-v8a, Android 9+, Vulkan 1.1).
+
+Discord: http://discord.gg/df3cK2JCqs
+
+<p align="center">
+  <img width="768" height="432" alt="launcher-language-0 4 7" src="https://github.com/user-attachments/assets/f93d5d14-ce60-4ea3-83cc-caeccfd3c9cd" />
+</p>
+
+### Note
+
+**Uninstall 0.4.6 before installing this version.** This version is signed with a new key, so Android will not install it over 0.4.6. Your saves are in the game folder and are kept.
+
+##  Version 0.4.72
+- Restored save fix.
+
+## New
+- **New launcher:**
+  - It has the same layout as Oblivion and Skyrim, with Files, Graphics, and Input/Output tabs, in red.
+  - The launcher is now translated into Spanish, Portuguese, Chinese, Japanese, Polish and Russian. It picks your phone's language on first start, and you can change it with the globe button.
+  - Custom GPU drivers can be picked in the Files tab.
+
+## Changed
+- The port now runs on the same engine base as Oblivion for Android, including its DXVK version.
+- Touch controls are always on. The eye button hides them, and the gear button opens the Touch & look settings.
+- The FPS counter is now Off / Enabled / Full (Full adds CPU, GPU and RAM use to the display).
+- The game's Video Settings menu is back to normal. The Nintendo A/B layout and touch options moved to the launcher.
+- Changing graphics settings in game recompiles shaders about twice as fast: all 4 of the game's compile threads now work instead of 2, and the shader compiler runs faster.
+- Smoother audio with no crackling under load.
+- The launcher's options are saved in one file, `port/save/launcher_ini.txt`, instead of separate files in `port/save`.
+- `port/log.txt` is now written from the moment the app opens. If the game closed unexpectedly, the next start records why and saves the crash report next to the log.
+
+## Fixed
+- Crash with "no recompiled code at 004e0b10".
+- "From Screen-Res" stretched the picture on phones wider than 16:9. It now uses your screen's real shape, and 4:3, 16:9 and 16:10 show with black bars instead of being stretched.
+- (Hopefully) audio stuttering/crackling.
+
+Please attach `port/log.txt` from your LEGO Marvel folder to any bug report.
+
+
 ## 0.3.3
 
 Tag: `0.3.3` · Downloads: 652
