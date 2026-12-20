@@ -1,6 +1,8 @@
 # LEGO Marvel Super Heroes (PC) for Android
 
-[![Release Notes](https://img.shields.io/badge/Release_Notes-View-blue)](RELEASES.md)
+<table>
+<tr>
+<td width="70%" valign="top">
 
 An unofficial "native" Android port of the PC version of *LEGO Marvel Super Heroes*. It should run on any arm64 phone with Vulkan 1.1 and is tested on a Snapdragon device with an Adreno 610 GPU (Retroid Pocket Duo Lite, if anyone is curious).
 
@@ -15,6 +17,23 @@ Youtube link below:
     <img src="https://img.youtube.com/vi/9xGQhgW3Hn0/maxresdefault.jpg" width="75%">
   </a>
 </div>
+
+</td>
+<td width="30%" valign="top">
+  
+## Download Statistics
+
+Previous versions have been hidden due to the icon the .apk used. Older builds will be made available in the future.
+
+<a href="RELEASES.md"><img src="https://img.shields.io/badge/Release_Notes-View-blue"></a>
+
+<!-- DOWNLOAD_STATS_START -->
+
+<!-- DOWNLOAD_STATS_END -->
+
+</td>
+</tr>
+</table>
 
 ## Functionality
 - **Static recompilation.** This project is *not* a decompilation but a recompilation; Basically, it's just converting one type of code to another rather than re-creating the original source. The game's own shader compiler (`D3DCompiler_43.dll`) is recompiled too, so shaders are built on the phone.
