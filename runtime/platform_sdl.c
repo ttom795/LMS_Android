@@ -18,7 +18,7 @@ void platform_init(void) {
     int w = 1280, h = 720;
     Uint32 flags = SDL_WINDOW_VULKAN | SDL_WINDOW_SHOWN;
     if (getenv("LB_WINDOW")) sscanf(getenv("LB_WINDOW"), "%dx%d", &w, &h);  /* desktop testing */
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(LB_IOS)
     flags |= SDL_WINDOW_FULLSCREEN;
     SDL_DisplayMode dm;
     if (SDL_GetDesktopDisplayMode(0, &dm) == 0) { w = dm.w; h = dm.h; }
@@ -171,6 +171,12 @@ void platform_present_hook(void) {
             LOG("quit requested");
             fflush(NULL);
             exit(0);
+        }
+        if (e.type == SDL_APP_WILLENTERBACKGROUND || e.type == SDL_APP_DIDENTERBACKGROUND) {
+            /* iOS can kill a suspended app without warning, so flush the saves
+             * and the log before we stop getting frames. */
+            LOG("app entering background");
+            fflush(NULL);
         }
         if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)
             key_event(e.key.keysym.scancode, e.type == SDL_KEYDOWN);

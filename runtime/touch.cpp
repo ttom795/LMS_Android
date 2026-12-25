@@ -52,7 +52,7 @@ const uint32_t G_ASPECT = 0x94C070, G_ASPECT_MENU = 0xAD7294, ASPECT_FROM_RES = 
 bool available() {
     if (!g_decided) {
         g_decided = true;
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(LB_IOS)
         g_available = true;
 #else
         const char *e = getenv("LB_TOUCH");
@@ -140,7 +140,7 @@ extern "C" void touch_handle_event(const SDL_Event *e) {
         x = e->tfinger.x; y = e->tfinger.y; id = e->tfinger.fingerId; break;
     case SDL_FINGERUP:
         up = true; x = e->tfinger.x; y = e->tfinger.y; id = e->tfinger.fingerId; break;
-#ifndef __ANDROID__
+#if !defined(__ANDROID__) && !defined(LB_IOS)
     case SDL_MOUSEBUTTONDOWN: case SDL_MOUSEBUTTONUP: case SDL_MOUSEMOTION: {
         int w, h;
         SDL_GetWindowSize(SDL_GetWindowFromID(e->button.windowID), &w, &h);

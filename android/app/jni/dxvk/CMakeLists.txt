@@ -1,6 +1,6 @@
 # dxvk-native D3D9 (native-1.9.2b, patched for mobile GPUs). Source list and
 # generated shader headers come from a desktop meson build (tools/make_android.py).
-add_library(dxvk_d3d9 SHARED
+set(DXVK_SOURCES
     src/d3d9/d3d9_adapter.cpp
     src/d3d9/d3d9_buffer.cpp
     src/d3d9/d3d9_common_buffer.cpp
@@ -120,12 +120,24 @@ add_library(dxvk_d3d9 SHARED
     src/wsi/sdl2/wsi_monitor_sdl2.cpp
     src/wsi/sdl2/wsi_presenter_sdl2.cpp
     src/wsi/sdl2/wsi_window_sdl2.cpp)
+if(APPLE)
+    # Apple: MoltenVK has no loader to dlopen, so the library is static, and the
+    # one Linux-only platform file is replaced by its Darwin counterpart.
+    list(REMOVE_ITEM DXVK_SOURCES src/util/platform/util_env_linux.cpp)
+    list(APPEND DXVK_SOURCES src/util/platform/util_env_darwin.cpp)
+    add_library(dxvk_d3d9 STATIC ${DXVK_SOURCES})
+else()
+    add_library(dxvk_d3d9 SHARED ${DXVK_SOURCES})
+endif()
 target_include_directories(dxvk_d3d9 PRIVATE
     generated include include/native include/native/windows include/native/directx
     src/util src/dxvk src/d3d9 src/dxso src/wsi src/spirv src/vulkan ../sdlinc)
+if(LB_SDL_INC)
+    target_include_directories(dxvk_d3d9 PRIVATE ${LB_SDL_INC})
+endif()
 target_include_directories(dxvk_d3d9 PUBLIC include/native/directx include/native/windows include/native)
 target_compile_definitions(dxvk_d3d9 PRIVATE NOMINMAX _WIN32_WINNT=0xa00 DXVK_NATIVE
-    DXVK_WSI_SDL2 DXVK_PLATFORM_LINUX _FILE_OFFSET_BITS=64)
+    DXVK_WSI_SDL2 _FILE_OFFSET_BITS=64)
 target_compile_options(dxvk_d3d9 PRIVATE -O2 "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdint>" "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstring>"
     -Wno-deprecated-declarations -Wno-everything -fvisibility=default)
 target_link_libraries(dxvk_d3d9 PRIVATE SDL2 vulkan $<$<BOOL:${ANDROID}>:log>)
