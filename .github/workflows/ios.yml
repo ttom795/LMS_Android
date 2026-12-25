@@ -8,6 +8,11 @@ name: iOS
 #          racing two queue slots.
 #   ipa    full build from a real gen/ and an unsigned .ipa artifact.
 #          Needs gen_url: see ios/README.md.
+#
+# Default runner is macos-15-intel: the arm64 pool is capacity constrained and
+# drops queued jobs after ~15 minutes ("not acquired by Runner of type hosted").
+# The host architecture only matters for the simulator step, which builds for
+# uname -m, and the MoltenVK simulator slice is universal.
 
 on:
   workflow_dispatch:
@@ -23,9 +28,9 @@ on:
         default: "2"
         type: string
       runner:
-        description: "macOS runner label (macos-15, macos-15-arm64, macos-26, ...)"
+        description: "macOS runner label (macos-15-intel, macos-15, macos-15-arm64, ...)"
         required: false
-        default: "macos-15"
+        default: "macos-15-intel"
         type: string
   push:
     branches: [ios-port, main]
@@ -47,7 +52,7 @@ env:
 jobs:
   build:
     name: smoke + link check
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -132,7 +137,7 @@ jobs:
     name: unsigned IPA
     if: github.event_name == 'workflow_dispatch' && inputs.gen_url != ''
     needs: [build]
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
