@@ -129,6 +129,11 @@ gh workflow run iOS -f gen_url=https://.../gen.tar.gz -f gen_jobs=2
 The tarball is expected to contain a single top-level `gen/` directory. Keep it
 private: it is game-derived code.
 
+The runner image is an input (`runner`, default `macos-15`): GitHub retires
+macOS images regularly, and a retired label fails the whole run with
+"configuration 'macos-XX-arm64-us-default' is not supported" before any step
+starts. Check the available labels in the GitHub-hosted runners reference.
+
 Note that a macOS runner has 3 cores, 7 GB of RAM and a 6 hour job limit. The
 first full build is the expensive one; expect a few hours.
 
