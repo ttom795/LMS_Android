@@ -74,6 +74,10 @@ set(LB_SDL_FRAMEWORKS
     "-framework CoreVideo" "-framework CoreBluetooth")
 
 # ---------------------------------------------------------------------- SDL2
+# CMake 4 refuses cmake_minimum_required() below 3.5, which SDL still declares.
+# This keeps the vendored copy untouched by raising the floor for subprojects.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON  CACHE BOOL "" FORCE)
 set(SDL_TEST   OFF CACHE BOOL "" FORCE)

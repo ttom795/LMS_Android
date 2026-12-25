@@ -70,7 +70,7 @@ jobs:
       - name: Configure and build for device
         run: |
           cmake -S ios -B build-smoke-device -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
             -DCMAKE_BUILD_TYPE=Release \
             -DLB_SMOKE=ON \
             -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-device"
@@ -79,7 +79,7 @@ jobs:
       - name: Configure and build for simulator
         run: |
           cmake -S ios -B build-smoke-sim -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
             -DCMAKE_OSX_SYSROOT=iphonesimulator \
             -DCMAKE_OSX_ARCHITECTURES=$(uname -m) \
             -DCMAKE_BUILD_TYPE=Release \
@@ -109,7 +109,7 @@ jobs:
       - name: Configure
         run: |
           cmake -S ios -B build-link -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
             -DCMAKE_BUILD_TYPE=Release \
             -DLB_STUB_GEN=ON \
             -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-device"
@@ -149,7 +149,7 @@ jobs:
       - name: Configure
         run: |
           cmake -S ios -B build-ipa -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
             -DCMAKE_BUILD_TYPE=Release \
             -DLB_GEN_DIR="$PWD/gen" \
             -DLB_GEN_JOBS="${{ inputs.gen_jobs }}" \

@@ -56,7 +56,7 @@ MoltenVK, clears and presents three frames, and prints `SMOKE: PASS`.
 ```sh
 ./ios/scripts/fetch-moltenvk.sh ios-arm64_x86_64-simulator /tmp/mvk-sim
 cmake -S ios -B build-smoke-sim -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
   -DCMAKE_OSX_SYSROOT=iphonesimulator \
   -DLB_SMOKE=ON -DLB_MOLTENVK_ROOT=/tmp/mvk-sim
 cmake --build build-smoke-sim --target legomarvel-smoke -j 4
@@ -70,7 +70,7 @@ For a device build, drop `-DCMAKE_OSX_SYSROOT` and use the `ios-arm64` slice.
 ```sh
 ./ios/scripts/fetch-moltenvk.sh ios-arm64 /tmp/mvk
 cmake -S ios -B build-ios -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
   -DCMAKE_BUILD_TYPE=Release \
   -DLB_MOLTENVK_ROOT=/tmp/mvk
 cmake --build build-ios --target legomarvel -j 4
@@ -83,7 +83,7 @@ A link-only check that skips the game files entirely:
 
 ```sh
 cmake -S ios -B build-link -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
   -DLB_STUB_GEN=ON -DLB_MOLTENVK_ROOT=/tmp/mvk
 cmake --build build-link --target legomarvel -j 4
 ```
