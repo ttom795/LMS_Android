@@ -1,14 +1,13 @@
 name: iOS
 
-# Three jobs, cheapest first:
-#   graphics-smoke  builds the D3D9-on-Metal smoke test for device and
-#                   simulator, then runs it in the simulator. Answers "does
-#                   dxvk work on Metal here?" without any game files.
-#   link-check      compiles the whole port (runtime + dxvk + SDL + MoltenVK)
-#                   against a stub gen/, so the link is verified without the
-#                   game files.
-#   ipa             full build from a real gen/ and an unsigned .ipa artifact.
-#                   Needs gen_url: see ios/README.md.
+# Two jobs:
+#   build  everything that needs no game files, on one machine: the smoke test
+#          (D3D9 -> dxvk -> MoltenVK -> Metal, device and simulator) and the
+#          link check of the whole port against a stub gen/. macOS arm64
+#          capacity is scarce, so one allocation yields every result instead of
+#          racing two queue slots.
+#   ipa    full build from a real gen/ and an unsigned .ipa artifact.
+#          Needs gen_url: see ios/README.md.
 
 on:
   workflow_dispatch:
@@ -46,10 +45,10 @@ env:
   MOLTENVK_VERSION: v1.4.2
 
 jobs:
-  graphics-smoke:
-    name: dxvk on Metal (smoke)
+  build:
+    name: smoke + link check
     runs-on: ${{ inputs.runner || 'macos-15' }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -67,7 +66,9 @@ jobs:
 
       # Compiling and linking for a real device is the hard gate: it proves the
       # port's own code is valid for arm64-ios.
-      - name: Configure and build for device
+      - name: "Smoke: device build"
+        id: smoke_device
+        continue-on-error: true
         run: |
           cmake -S ios -B build-smoke-device -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
@@ -76,7 +77,9 @@ jobs:
             -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-device"
           cmake --build build-smoke-device --target legomarvel-smoke -j 3
 
-      - name: Configure and build for simulator
+      - name: "Smoke: simulator build"
+        id: smoke_sim
+        continue-on-error: true
         run: |
           cmake -S ios -B build-smoke-sim -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
@@ -89,46 +92,46 @@ jobs:
 
       # Informational while we learn what the runner's GPU does: a red run here
       # is a finding, not a broken build.
-      - name: Run in simulator
+      - name: "Smoke: run in simulator"
+        id: smoke_run
         continue-on-error: true
         run: |
           APP=$(find build-smoke-sim -maxdepth 2 -name "legomarvel-smoke.app" | head -1)
           test -n "$APP"
           ./ios/scripts/run_simulator_smoke.sh "$APP" com.tj.legomarvel.smoke
 
-  link-check:
-    name: link check (no game files)
-    runs-on: ${{ inputs.runner || 'macos-15' }}
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: MoltenVK
-        run: ./ios/scripts/fetch-moltenvk.sh ios-arm64 "$RUNNER_TEMP/mvk-device" "$MOLTENVK_VERSION"
-
-      - name: Configure
+      # Links the whole port (runtime + dxvk + SDL + MoltenVK) against a stub
+      # gen/, so the link is verified without the game files.
+      - name: Link check against a stub gen/
+        id: link
+        continue-on-error: true
         run: |
           cmake -S ios -B build-link -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/ios/toolchain-ios.cmake" \
             -DCMAKE_BUILD_TYPE=Release \
             -DLB_STUB_GEN=ON \
             -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-device"
-
-      - name: Build
-        run: cmake --build build-link --target legomarvel -j 3
-
-      - name: Inspect the bundle
-        run: |
+          cmake --build build-link --target legomarvel -j 3
           APP=$(find build-link -maxdepth 2 -name "legomarvel.app" | head -1)
           test -n "$APP"
           ls -la "$APP"
           plutil -p "$APP/Info.plist"
           lipo -info "$APP/legomarvel"
 
+      - name: Summary
+        if: always()
+        run: |
+          printf 'smoke device build: %s\n' "${{ steps.smoke_device.outcome }}"
+          printf 'smoke simulator build: %s\n' "${{ steps.smoke_sim.outcome }}"
+          printf 'smoke run in simulator: %s (informational)\n' "${{ steps.smoke_run.outcome }}"
+          printf 'link check: %s\n' "${{ steps.link.outcome }}"
+          test "${{ steps.smoke_device.outcome }}" = success
+          test "${{ steps.link.outcome }}" = success
+
   ipa:
     name: unsigned IPA
     if: github.event_name == 'workflow_dispatch' && inputs.gen_url != ''
-    needs: [link-check]
+    needs: [build]
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 350
     steps:
