@@ -1,0 +1,165 @@
+name: iOS
+
+# Three jobs, cheapest first:
+#   graphics-smoke  builds the D3D9-on-Metal smoke test for device and
+#                   simulator, then runs it in the simulator. Answers "does
+#                   dxvk work on Metal here?" without any game files.
+#   link-check      compiles the whole port (runtime + dxvk + SDL + MoltenVK)
+#                   against a stub gen/, so the link is verified without the
+#                   game files.
+#   ipa             full build from a real gen/ and an unsigned .ipa artifact.
+#                   Needs gen_url: see ios/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      gen_url:
+        description: "URL of gen.tar.gz (recompiled game code from tools/regen_gen.sh). Empty = skip the IPA job."
+        required: false
+        default: ""
+        type: string
+      gen_jobs:
+        description: "Parallel compiles of the recompiled code (each needs 1-2 GB RAM)"
+        required: false
+        default: "2"
+        type: string
+  push:
+    branches: [ios-port, main]
+    paths: &paths
+      - "ios/**"
+      - "runtime/**"
+      - "android/app/jni/dxvk/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MOLTENVK_VERSION: v1.4.2
+
+jobs:
+  graphics-smoke:
+    name: dxvk on Metal (smoke)
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          cmake --version | head -1
+          command -v ninja || brew install ninja
+
+      - name: MoltenVK
+        run: |
+          ./ios/scripts/fetch-moltenvk.sh ios-arm64 "$RUNNER_TEMP/mvk-device" "$MOLTENVK_VERSION"
+          ./ios/scripts/fetch-moltenvk.sh ios-arm64_x86_64-simulator "$RUNNER_TEMP/mvk-sim" "$MOLTENVK_VERSION"
+
+      # Compiling and linking for a real device is the hard gate: it proves the
+      # port's own code is valid for arm64-ios.
+      - name: Configure and build for device
+        run: |
+          cmake -S ios -B build-smoke-device -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLB_SMOKE=ON \
+            -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-device"
+          cmake --build build-smoke-device --target legomarvel-smoke -j 3
+
+      - name: Configure and build for simulator
+        run: |
+          cmake -S ios -B build-smoke-sim -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLB_SMOKE=ON \
+            -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-sim"
+          cmake --build build-smoke-sim --target legomarvel-smoke -j 3
+
+      # Informational while we learn what the runner's GPU does: a red run here
+      # is a finding, not a broken build.
+      - name: Run in simulator
+        continue-on-error: true
+        run: |
+          APP=$(find build-smoke-sim -maxdepth 2 -name "legomarvel-smoke.app" | head -1)
+          test -n "$APP"
+          ./ios/scripts/run_simulator_smoke.sh "$APP" com.tj.legomarvel.smoke
+
+  link-check:
+    name: link check (no game files)
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: MoltenVK
+        run: ./ios/scripts/fetch-moltenvk.sh ios-arm64 "$RUNNER_TEMP/mvk-device" "$MOLTENVK_VERSION"
+
+      - name: Configure
+        run: |
+          cmake -S ios -B build-link -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLB_STUB_GEN=ON \
+            -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-device"
+
+      - name: Build
+        run: cmake --build build-link --target legomarvel -j 3
+
+      - name: Inspect the bundle
+        run: |
+          APP=$(find build-link -maxdepth 2 -name "legomarvel.app" | head -1)
+          test -n "$APP"
+          ls -la "$APP"
+          plutil -p "$APP/Info.plist"
+          lipo -info "$APP/legomarvel"
+
+  ipa:
+    name: unsigned IPA
+    if: github.event_name == 'workflow_dispatch' && inputs.gen_url != ''
+    needs: [link-check]
+    runs-on: macos-14
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch recompiled game code
+        run: |
+          curl -fL -o "$RUNNER_TEMP/gen.tar.gz" "${{ inputs.gen_url }}"
+          mkdir -p gen
+          tar xzf "$RUNNER_TEMP/gen.tar.gz" -C gen --strip-components=1
+          n=$(find gen -name "*.c" | wc -l)
+          echo "gen/ has $n .c files"
+          test "$n" -gt 100
+
+      - name: MoltenVK
+        run: ./ios/scripts/fetch-moltenvk.sh ios-arm64 "$RUNNER_TEMP/mvk-device" "$MOLTENVK_VERSION"
+
+      - name: Configure
+        run: |
+          cmake -S ios -B build-ipa -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=ios/toolchain-ios.cmake \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLB_GEN_DIR="$PWD/gen" \
+            -DLB_GEN_JOBS="${{ inputs.gen_jobs }}" \
+            -DLB_MOLTENVK_ROOT="$RUNNER_TEMP/mvk-device"
+
+      - name: Build
+        run: cmake --build build-ipa --target legomarvel -j 3
+
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find build-ipa -maxdepth 2 -name "legomarvel.app" | head -1)
+          test -n "$APP"
+          ./ios/scripts/make_ipa.sh "$APP" "LEGOMarvel-iOS-unsigned.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LEGOMarvel-iOS-unsigned
+          path: LEGOMarvel-iOS-unsigned.ipa
+          retention-days: 14

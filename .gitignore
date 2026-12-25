@@ -23,3 +23,13 @@ android/app/.cxx/
 android/local.properties
 tools/__pycache__/
 desktop/build/
+
+# iOS builds
+/build-ios/
+/build-smoke-device/
+/build-smoke-sim/
+/build-link/
+/build-ipa/
+*.ipa
+gen.tar.gz
+MoltenVK/

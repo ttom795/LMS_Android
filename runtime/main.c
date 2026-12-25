@@ -14,7 +14,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <sys/stat.h>
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(LB_IOS)
 #include <SDL2/SDL.h>
 #endif
 
@@ -281,8 +281,10 @@ static void install_crash_handler(void) {}
 void rt_altstack(void) {}
 #endif
 
+#if defined(__ANDROID__) || defined(LB_IOS)
+#include <SDL2/SDL_main.h>  /* renames main() to SDL_main(); SDL owns the real main */
+#endif
 #ifdef __ANDROID__
-#include <SDL2/SDL_main.h>
 #include <SDL2/SDL_system.h>
 #include <sys/stat.h>
 #endif
@@ -370,6 +372,20 @@ int main(int argc, char **argv) {
         snprintf(logp, sizeof logp, "%s/log.txt", ext);
         if (freopen(logp, "w", stderr)) setvbuf(stderr, NULL, _IOLBF, 0);
         if (!env) g_log_level = 1;
+    }
+#elif defined(LB_IOS)
+    /* iOS: Documents/game holds the install, Documents/save the saves and
+     * Documents/log.txt the log. Documents is visible in the Files app, so the
+     * user can copy the game files in over USB or from iCloud Drive. */
+    {
+        char logp[512];
+        extern int rt_ios_paths(char *game, size_t game_sz, char *save, size_t save_sz,
+                                char *log, size_t log_sz);
+        if (rt_ios_paths(g_game_dir, sizeof g_game_dir, g_save_dir, sizeof g_save_dir,
+                         logp, sizeof logp)) {
+            if (freopen(logp, "w", stderr)) setvbuf(stderr, NULL, _IOLBF, 0);
+            if (!env) g_log_level = 1;
+        }
     }
 #endif
     if (argc > 1) snprintf(g_game_dir, sizeof g_game_dir, "%s", argv[1]);
